@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="FocusDam" />
+  <title>FocusDam ྀིྀི — 2º Bachillerato, Hábitos y Medias</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter, Quicksand & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js para gráfica semanal -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Quicksand', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cream: {
+              50: '#FDFBF7',
+              100: '#FAF5EE',
+              200: '#F3EAE0',
+              300: '#E6D8C8',
+            },
+            blush: {
+              50: '#FFF5F7',
+              100: '#FFE8EE',
+              200: '#FAD1DC',
+              300: '#F4B4C6',
+              400: '#E88AA6',
+              500: '#D66588',
+            },
+            lilac: {
+              100: '#F2ECFF',
+              200: '#E2D6FF',
+              300: '#C9B5FA',
+              500: '#8E6CE0',
+            },
+            mint: {
+              100: '#E6F7F1',
+              200: '#C6EDE0',
+              400: '#5BBF9E',
+              600: '#2E8F70',
+            },
+            turq: {
+              100: '#E4F6F8',
+              200: '#C2EBF0',
+              400: '#4EB8C7',
+              600: '#268996',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Estilos luminosos en rosa pastel y beige crema */
+    body {
+      background: linear-gradient(160deg, #FFF5F7 0%, #FDFBF7 45%, #FAF5EE 100%);
+      color: #4A3B42;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Scrollbar pastel sutil */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF5EE;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #FAD1DC;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #F4B4C6;
+    }
+
+    /* Animación de tachado suave */
+    .habit-check-anim {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .habit-done-text {
+      text-decoration: line-through;
+      color: #A38E96;
+    }
+
+    /* Brillo suave para la racha */
+    @keyframes pulseSoft {
+      0%, 100% { box-shadow: 0 4px 14px rgba(232, 138, 166, 0.18); }
+      50% { box-shadow: 0 4px 22px rgba(232, 138, 166, 0.36); }
+    }
+    .streak-glow {
+      animation: pulseSoft 3s infinite ease-in-out;
+    }
+
+    /* Fondo de modales */
+    .modal-backdrop {
+      background-color: rgba(74, 59, 66, 0.35);
+      backdrop-filter: blur(5px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blush-200 selection:text-rose-900">
+
+  <!-- Toast de notificaciones (reemplaza alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Barra Superior (Header) -->
+  <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-blush-200/80 shadow-sm shadow-blush-200/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      
+      <!-- Logo Corazón, Nombre y Saludo -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blush-100 to-lilac-100 border border-blush-300/70 flex items-center justify-center text-blush-500 shadow-sm">
+          <i data-lucide="heart" class="w-5 h-5 fill-blush-400 text-blush-500"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="font-display text-lg sm:text-xl font-bold tracking-tight text-rose-950">FocusDam ྀིྀི</h1>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-lilac-100 text-lilac-500 border border-lilac-200">2º Bachillerato</span>
+          </div>
+          <p class="text-xs font-medium text-blush-500 mt-0.5">“Hola bonita, tú puedes con todo.” ✨</p>
+          <p id="current-date-label" class="text-[11px] text-stone-400 capitalize">Cargando fecha...</p>
+        </div>
+      </div>
+
+      <!-- Navegación rápida móvil/escritorio -->
+      <nav class="flex items-center bg-cream-100/90 p-1 rounded-2xl border border-blush-200/80 order-3 lg:order-2 w-full lg:w-auto justify-around lg:justify-start overflow-x-auto">
+        <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white text-blush-500 shadow-sm shrink-0">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Hoy</span>
+        </button>
+        <button onclick="switchTab('calendar')" id="tab-btn-calendar" class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-stone-500 hover:text-rose-900 shrink-0">
+          <i data-lucide="calendar-heart" class="w-4 h-4"></i>
+          <span>Calendario</span>
+        </button>
+        <button onclick="switchTab('schedule')" id="tab-btn-schedule" class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-stone-500 hover:text-rose-900 shrink-0">
+          <i data-lucide="clock" class="w-4 h-4"></i>
+          <span>Horario</span>
+        </button>
+        <button onclick="switchTab('exams')" id="tab-btn-exams" class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-stone-500 hover:text-rose-900 shrink-0">
+          <i data-lucide="bookmark-check" class="w-4 h-4"></i>
+          <span>Exámenes</span>
+        </button>
+        <button onclick="switchTab('grades')" id="tab-btn-grades" class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-stone-500 hover:text-rose-900 shrink-0">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span>Medias</span>
+        </button>
+      </nav>
+
+      <!-- Contador de Racha (Streak) -->
+      <div class="flex items-center gap-3 order-2 lg:order-3">
+        <div class="streak-glow flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-blush-50 to-cream-100 border border-blush-200" title="Días seguidos cumpliendo tus hábitos">
+          <div class="p-1.5 rounded-xl bg-blush-100 text-blush-500">
+            <i data-lucide="flame" class="w-4 h-4 fill-blush-400/50"></i>
+          </div>
+          <div>
+            <div class="flex items-baseline gap-1">
+              <span id="streak-count" class="text-base font-bold text-blush-500 font-mono">0</span>
+              <span class="text-xs text-rose-800/80 font-semibold">días</span>
+            </div>
+            <p class="text-[10px] text-stone-400 leading-none">Tu racha</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ==================== VISTA 1: HOY Y PROGRESO (DASHBOARD) ==================== -->
+    <section id="view-dashboard" class="space-y-6">
+      
+      <!-- Banner Contextual Inteligente -->
+      <div id="context-banner" class="p-4 rounded-2xl bg-white/85 border border-blush-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div id="context-icon-box" class="w-10 h-10 rounded-2xl bg-lilac-100 text-lilac-500 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+            <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 id="context-title" class="text-sm font-bold text-rose-950">Plan de hoy</h2>
+            <p id="context-subtitle" class="text-xs text-stone-500 mt-0.5">Cargando recomendaciones según tus clases...</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 self-end sm:self-center">
+          <button onclick="switchTab('grades')" class="text-xs px-3 py-2 rounded-xl bg-turq-100 hover:bg-turq-200/70 text-turq-600 font-semibold border border-turq-200 transition flex items-center gap-1.5">
+            <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+            <span>Calcular Medias</span>
+          </button>
+          <button onclick="switchTab('schedule')" class="text-xs px-3 py-2 rounded-xl bg-blush-50 hover:bg-blush-100 text-blush-500 font-semibold border border-blush-200 transition flex items-center gap-1.5">
+            <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+            <span>Ver Horario</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid Principal: Hábitos y TikTok (Izquierda) + Gráfica y Exámenes (Derecha) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- COLUMNA IZQUIERDA (7 cols): Checklist de Hábitos + Clases de Hoy + Regulador TikTok -->
+        <div class="lg:col-span-7 space-y-6">
+          
+          <!-- Checklist de Hábitos Diarios -->
+          <div class="bg-white/90 border border-blush-200/80 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-display text-base font-bold text-rose-950 flex items-center gap-2">
+                  <i data-lucide="check-circle-2" class="w-5 h-5 text-mint-600"></i>
+                  <span>Tus Hábitos de Hoy</span>
+                </h3>
+                <p class="text-xs text-stone-500 mt-0.5">Pequeños pasos cada día hacen grandes notas</p>
+              </div>
+              <span id="daily-progress-badge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-xl bg-mint-100 text-mint-600 border border-mint-200">
+                0/0 (0%)
+              </span>
+            </div>
+
+            <!-- Barra de progreso -->
+            <div class="w-full h-2.5 bg-cream-200/70 rounded-full overflow-hidden mb-5">
+              <div id="daily-progress-bar" class="h-full bg-gradient-to-r from-blush-400 via-lilac-300 to-mint-400 transition-all duration-500 rounded-full" style="width: 0%"></div>
+            </div>
+
+            <!-- Lista de hábitos -->
+            <div id="habits-list" class="space-y-2.5">
+              <!-- Se renderiza dinámicamente con JS -->
+            </div>
+
+            <!-- Formulario rápido para añadir nuevo hábito -->
+            <form id="add-habit-form" class="mt-5 pt-4 border-t border-blush-100 flex flex-col sm:flex-row gap-2.5">
+              <input 
+                type="text" 
+                id="new-habit-title" 
+                placeholder="Nuevo hábito (ej. Esquema de Hª del Arte)..." 
+                required
+                class="flex-1 bg-cream-50 border border-blush-200 rounded-xl px-3.5 py-2.5 text-sm text-rose-950 placeholder-stone-400 focus:outline-none focus:border-blush-400 transition"
+              />
+              <div class="flex gap-2">
+                <select id="new-habit-tag" class="bg-cream-50 border border-blush-200 rounded-xl px-3 py-2.5 text-xs font-medium text-stone-600 focus:outline-none focus:border-blush-400">
+                  <option value="Estudio">📚 Estudio</option>
+                  <option value="TR">🎓 Treball Recerca</option>
+                  <option value="Salud">💧 Salud / Agua</option>
+                  <option value="Enfoque">📱 Autocontrol</option>
+                  <option value="Bienestar">🌸 Autocuidado</option>
+                </select>
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-blush-400 hover:bg-blush-500 text-white text-sm font-semibold transition flex items-center gap-1.5 shrink-0 shadow-sm">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Añadir</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Clases y Agenda de Hoy -->
+          <div class="bg-white/90 border border-blush-200/80 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3.5">
+              <h3 class="font-display text-sm font-bold text-rose-950 flex items-center gap-2">
+                <i data-lucide="book-open" class="w-4 h-4 text-lilac-500"></i>
+                <span>Tus Clases y Plan de Hoy (<span id="today-day-name" class="text-blush-500">...</span>)</span>
+              </h3>
+              <div class="flex items-center gap-3">
+                <button onclick="switchTab('calendar')" class="text-xs text-stone-500 hover:text-rose-900 flex items-center gap-1">
+                  <i data-lucide="calendar" class="w-3.5 h-3.5 text-turq-600"></i> Ver mes
+                </button>
+                <button onclick="openScheduleModal()" class="text-xs text-blush-500 hover:text-blush-600 font-semibold flex items-center gap-1">
+                  <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Añadir
+                </button>
+              </div>
+            </div>
+            <div id="today-schedule-preview" class="space-y-2">
+              <!-- Bloques horarios de hoy -->
+            </div>
+          </div>
+
+          <!-- Regulador Progresivo de TikTok (Anti-Procrastinación) -->
+          <div class="bg-white/90 border border-lilac-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 class="font-display text-sm font-bold text-rose-950 flex items-center gap-2">
+                  <i data-lucide="smartphone" class="w-4 h-4 text-lilac-500"></i>
+                  <span>Regulador Progresivo de TikTok</span>
+                </h3>
+                <p class="text-xs text-stone-500 mt-0.5">Controla tu tiempo en TikTok para llegar sobrada a exámenes</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <label for="tiktok-stage-select" class="text-[11px] font-medium text-stone-500">Límite:</label>
+                <select id="tiktok-stage-select" onchange="changeTiktokStage(this.value)" class="bg-lilac-100/70 border border-lilac-200 rounded-xl px-2.5 py-1 text-xs text-lilac-500 font-semibold focus:outline-none">
+                  <option value="120">Suave: 2h 00m</option>
+                  <option value="90">Intermedio: 1h 30m</option>
+                  <option value="60">Exámenes: 1h 00m</option>
+                  <option value="45">Intensivo: 45m</option>
+                  <option value="30">Modo PAU: 30m</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Estado visual del tiempo de TikTok hoy -->
+            <div class="bg-cream-50 border border-blush-200/70 rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-stone-500">Usado hoy: <strong id="tiktok-used-label" class="text-rose-950 font-mono">0m</strong></span>
+                <span id="tiktok-remaining-badge" class="font-mono font-semibold px-2.5 py-0.5 rounded-lg bg-mint-100 text-mint-600 border border-mint-200">
+                  Quedan 1h 00m
+                </span>
+              </div>
+
+              <div class="w-full h-2.5 bg-cream-200/80 rounded-full overflow-hidden">
+                <div id="tiktok-progress-bar" class="h-full bg-lilac-500 transition-all duration-300 rounded-full" style="width: 0%"></div>
+              </div>
+
+              <!-- Controles rápidos y temporizador en vivo -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex items-center gap-1.5">
+                  <button onclick="addTiktokMinutes(10)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-blush-50 text-xs font-mono font-semibold text-stone-600 border border-blush-200 transition">+10m</button>
+                  <button onclick="addTiktokMinutes(20)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-blush-50 text-xs font-mono font-semibold text-stone-600 border border-blush-200 transition">+20m</button>
+                  <button onclick="resetTiktokToday()" class="p-1.5 rounded-xl text-stone-400 hover:text-blush-500 transition" title="Reiniciar contador de hoy">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+
+                <button id="tiktok-timer-btn" onclick="toggleTiktokTimer()" class="px-3.5 py-1.5 rounded-xl bg-lilac-100 hover:bg-lilac-200/80 text-lilac-500 border border-lilac-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                  <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                  <span id="tiktok-timer-label">Iniciar TikTok</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA (5 cols): Gráfica Semanal + Próximos Exámenes + Nota Rápida -->
+        <div class="lg:col-span-5 space-y-6">
+          
+          <!-- Gráfica de Progreso Semanal -->
+          <div class="bg-white/90 border border-blush-200/80 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-display text-sm font-bold text-rose-950 flex items-center gap-2">
+                  <i data-lucide="bar-chart-3" class="w-4 h-4 text-turq-600"></i>
+                  <span>Constancia Semanal</span>
+                </h3>
+                <p class="text-xs text-stone-500">Porcentaje de hábitos completados</p>
+              </div>
+              <span id="weekly-avg-label" class="text-xs font-mono font-semibold text-turq-600 bg-turq-100 px-2.5 py-1 rounded-xl border border-turq-200">
+                Media: 0%
+              </span>
+            </div>
+            <div class="h-48 w-full relative">
+              <canvas id="weeklyChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Próximos Exámenes y Entregas (Vista resumida) -->
+          <div class="bg-white/90 border border-blush-200/80 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3.5">
+              <h3 class="font-display text-sm font-bold text-rose-950 flex items-center gap-2">
+                <i data-lucide="bell-ring" class="w-4 h-4 text-blush-500"></i>
+                <span>Próximos Exámenes y TR</span>
+              </h3>
+              <button onclick="switchTab('exams')" class="text-xs text-blush-500 hover:text-blush-600 font-semibold underline">
+                Ver todos / Añadir
+              </button>
+            </div>
+            <div id="dashboard-exams-list" class="space-y-2.5">
+              <!-- Exámenes próximos -->
+            </div>
+          </div>
+
+          <!-- Bloc de Notas Rápidas -->
+          <div class="bg-white/90 border border-blush-200/80 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="font-display text-sm font-bold text-rose-950 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-blush-400"></i>
+                <span>Tus Apuntes Rápidos</span>
+              </h3>
+              <span id="quick-note-status" class="text-[11px] text-stone-400">Guardado automático</span>
+            </div>
+            <textarea 
+              id="quick-scratchpad" 
+              rows="3" 
+              placeholder="Apunta aquí autores de Filosofía, fórmulas de Mates, ideas para el TR o lo que quieras recordar..."
+              class="w-full bg-cream-50 border border-blush-200 rounded-xl p-3 text-xs sm:text-sm text-rose-950 placeholder-stone-400 focus:outline-none focus:border-blush-400 resize-none leading-relaxed"
+            ></textarea>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 2: HORARIO SEMANAL DE CLASES Y ESTUDIO ==================== -->
+    <section id="view-schedule" class="hidden space-y-5">
+      <div class="bg-white/90 border border-blush-200/80 rounded-2xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-lg font-bold text-rose-950 flex items-center gap-2">
+            <i data-lucide="calendar-days" class="w-5 h-5 text-blush-500"></i>
+            <span>Horario de 2º de Bachillerato y Tardes</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-stone-500 mt-0.5">
+            Todas tus clases de 08:00 a 14:30 ya están cargadas. Puedes editar o añadir bloques de estudio por la tarde.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="openScheduleModal()" class="px-4 py-2 rounded-xl bg-blush-400 hover:bg-blush-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Nuevo Bloque</span>
+          </button>
+          <button onclick="resetScheduleToBase()" class="px-3.5 py-2 rounded-xl bg-cream-100 hover:bg-cream-200/70 text-stone-600 border border-blush-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+            <i data-lucide="rotate-ccw" class="w-4 h-4 text-blush-500"></i>
+            <span>Restaurar Clases Base</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Leyenda de categorías pastel -->
+      <div class="flex flex-wrap items-center gap-3 text-xs text-stone-600 px-1">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-turq-400"></span> Clases Instituto (8:00 - 14:30)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-mint-400"></span> Estudio / Repaso Tarde</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-lilac-500"></span> Treball de Recerca (TR)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blush-400"></span> Patio / Descanso / Deporte</span>
+      </div>
+
+      <!-- Grid de los 7 días de la semana -->
+      <div id="weekly-schedule-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+        <!-- Columnas Lunes a Domingo generadas por JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 3: EXÁMENES, ENTREGAS Y TABLERO DE NOTAS ==================== -->
+    <section id="view-exams" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Panel de Exámenes y Entregas (7 cols) -->
+        <div class="lg:col-span-7 bg-white/90 border border-blush-200/80 rounded-2xl p-5 shadow-sm space-y-5">
+          <div>
+            <h2 class="font-display text-lg font-bold text-rose-950 flex items-center gap-2">
+              <i data-lucide="graduation-cap" class="w-5 h-5 text-blush-500"></i>
+              <span>Calendario de Exámenes y Entregas TR</span>
+            </h2>
+            <p class="text-xs text-stone-500 mt-0.5">Tus fechas de diciembre ya están guardadas. Añade nuevos exámenes cuando quieras.</p>
+          </div>
+
+          <!-- Formulario para añadir examen/entrega -->
+          <form id="add-exam-form" class="bg-cream-50 border border-blush-200/80 rounded-2xl p-4 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Título del examen o entrega</label>
+                <input type="text" id="exam-title" required placeholder="Ej. Examen Tema 3 / Entrega TR" class="w-full bg-white border border-blush-200 rounded-xl px-3 py-2 text-sm text-rose-950 focus:outline-none focus:border-blush-400">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Asignatura</label>
+                <select id="exam-subject" class="w-full bg-white border border-blush-200 rounded-xl px-3 py-2 text-sm text-rose-950 focus:outline-none focus:border-blush-400">
+                  <option value="Historia de la Filosofía">Historia de la Filosofía</option>
+                  <option value="Funcionamiento Empresa">Funcionamiento de la Empresa</option>
+                  <option value="Matemáticas">Matemáticas</option>
+                  <option value="Lengua Catalana">Lengua Catalana</option>
+                  <option value="Historia del Arte">Historia del Arte</option>
+                  <option value="Inglés">Inglés</option>
+                  <option value="Geografía">Geografía</option>
+                  <option value="Lengua Castellana">Lengua Castellana</option>
+                  <option value="Historia">Historia</option>
+                  <option value="Treball de Recerca (TR)">Treball de Recerca (TR)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Fecha</label>
+                <input type="date" id="exam-date" required class="w-full bg-white border border-blush-200 rounded-xl px-3 py-2 text-sm text-rose-950 focus:outline-none focus:border-blush-400">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Tipo</label>
+                <select id="exam-type" class="w-full bg-white border border-blush-200 rounded-xl px-3 py-2 text-sm text-rose-950 focus:outline-none focus:border-blush-400">
+                  <option value="Examen">🌸 Examen</option>
+                  <option value="Recuperación">💜 Recuperación</option>
+                  <option value="Entrega TR">🎓 Entrega / Pre-TR</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full py-2 px-4 rounded-xl bg-blush-400 hover:bg-blush-500 text-white text-sm font-semibold transition flex items-center justify-center gap-1.5 shadow-sm">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Guardar Fecha</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Listado completo de exámenes -->
+          <div id="full-exams-list" class="space-y-3">
+            <!-- Renderizado por JS -->
+          </div>
+        </div>
+
+        <!-- Panel de Notas Rápidas tipo Post-it Pastel (5 cols) -->
+        <div class="lg:col-span-5 bg-white/90 border border-blush-200/80 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="font-display text-lg font-bold text-rose-950 flex items-center gap-2">
+              <i data-lucide="sticky-note" class="w-5 h-5 text-lilac-500"></i>
+              <span>Tablero de Recordatorios</span>
+            </h2>
+            <p class="text-xs text-stone-500 mt-0.5">Guarda temas que entran en cada examen, consejos o citas</p>
+          </div>
+
+          <form id="add-note-form" class="space-y-2.5">
+            <textarea id="note-content" rows="3" required placeholder="Escribe aquí un recordatorio..." class="w-full bg-cream-50 border border-blush-200 rounded-xl p-3 text-sm text-rose-950 placeholder-stone-400 focus:outline-none focus:border-lilac-300 resize-none"></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <select id="note-tag" class="bg-cream-50 border border-blush-200 rounded-xl px-3 py-1.5 text-xs font-medium text-stone-600 focus:outline-none">
+                <option value="Exámenes">🌸 Exámenes</option>
+                <option value="TR">🎓 Treball de Recerca</option>
+                <option value="General">✨ General</option>
+              </select>
+              <button type="submit" class="px-4 py-1.5 rounded-xl bg-lilac-500 hover:bg-lilac-500/90 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Fijar Nota</span>
+              </button>
+            </div>
+          </form>
+
+          <div id="notes-grid" class="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+            <!-- Notas renderizadas por JS -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 4: CALENDARIO MENSUAL Y ANUAL ==================== -->
+    <section id="view-calendar" class="hidden space-y-5">
+      <!-- Cabecera del Calendario con controles de Mes y Año -->
+      <div class="bg-white/90 border border-blush-200/80 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-lg font-bold text-rose-950 flex items-center gap-2">
+            <i data-lucide="calendar-heart" class="w-5 h-5 text-blush-500"></i>
+            <span>Tu Calendario Escolar</span>
+          </h2>
+          <p class="text-xs text-stone-500 mt-0.5">Toca cualquier día para ver tus clases, exámenes, festivos o añadir tareas</p>
+        </div>
+
+        <!-- Selector de Mes, Año y botón Hoy -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="goToTodayCalendar()" class="px-3.5 py-2 rounded-xl bg-blush-50 hover:bg-blush-100 text-xs font-semibold text-blush-500 border border-blush-200 transition">
+            Hoy
+          </button>
+
+          <div class="flex items-center bg-cream-50 border border-blush-200 rounded-xl p-1">
+            <button onclick="changeCalendarMonth(-1)" class="p-1.5 rounded-lg text-stone-500 hover:text-rose-950 hover:bg-white transition" title="Mes anterior">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <select id="calendar-month-select" onchange="onCalendarSelectChange()" class="bg-transparent text-xs sm:text-sm font-bold text-rose-950 px-2 py-1 focus:outline-none cursor-pointer">
+              <option value="0">Enero</option>
+              <option value="1">Febrero</option>
+              <option value="2">Marzo</option>
+              <option value="3">Abril</option>
+              <option value="4">Mayo</option>
+              <option value="5">Junio</option>
+              <option value="6">Julio</option>
+              <option value="7">Agosto</option>
+              <option value="8">Septiembre</option>
+              <option value="9">Octubre</option>
+              <option value="10">Noviembre</option>
+              <option value="11">Diciembre</option>
+            </select>
+            <select id="calendar-year-select" onchange="onCalendarSelectChange()" class="bg-transparent text-xs sm:text-sm font-mono font-bold text-blush-500 px-2 py-1 focus:outline-none cursor-pointer">
+              <!-- Años generados por JS -->
+            </select>
+            <button onclick="changeCalendarMonth(1)" class="p-1.5 rounded-lg text-stone-500 hover:text-rose-950 hover:bg-white transition" title="Mes siguiente">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leyenda visual rápida -->
+      <div class="flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] sm:text-xs text-stone-600 px-1">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blush-400"></span> Examen / Entrega TR</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-lilac-500"></span> Festivo / Fiesta</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-turq-400"></span> Día con Clases</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-mint-400"></span> Hábitos / Tareas</span>
+      </div>
+
+      <!-- Cuadrícula del Calendario Mensual -->
+      <div class="bg-white/90 border border-blush-200/80 rounded-2xl p-3 sm:p-5 shadow-sm">
+        <!-- Encabezado días de la semana -->
+        <div class="grid grid-cols-7 gap-1.5 sm:gap-2.5 mb-2 text-center">
+          <div class="text-[11px] sm:text-xs font-bold text-stone-500 py-1">Lun</div>
+          <div class="text-[11px] sm:text-xs font-bold text-stone-500 py-1">Mar</div>
+          <div class="text-[11px] sm:text-xs font-bold text-stone-500 py-1">Mié</div>
+          <div class="text-[11px] sm:text-xs font-bold text-stone-500 py-1">Jue</div>
+          <div class="text-[11px] sm:text-xs font-bold text-stone-500 py-1">Vie</div>
+          <div class="text-[11px] sm:text-xs font-bold text-blush-500 py-1">Sáb</div>
+          <div class="text-[11px] sm:text-xs font-bold text-blush-500 py-1">Dom</div>
+        </div>
+
+        <!-- Celdas de días generadas dinámicamente -->
+        <div id="calendar-days-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 5: CALCULADORA DE MEDIAS DE BACHILLERATO Y PAU ==================== -->
+    <section id="view-grades" class="hidden space-y-6">
+      
+      <!-- Cabecera y Resumen de Nota Media -->
+      <div class="bg-white/90 border border-blush-200/80 rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div>
+          <h2 class="font-display text-lg sm:text-xl font-bold text-rose-950 flex items-center gap-2">
+            <i data-lucide="calculator" class="w-5 h-5 text-turq-600"></i>
+            <span>Calculadora de Medias — 2º Bachillerato y Selectividad</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-stone-500 mt-0.5">
+            Introduce tus notas de cada asignatura (1ª, 2ª, 3ª evaluación o nota final) y simula tu nota de acceso a la universidad.
+          </p>
+        </div>
+
+        <!-- Tarjetas de Resultados en Vivo -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 shrink-0">
+          <div class="px-4 py-2.5 rounded-2xl bg-blush-50 border border-blush-200 text-center">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-blush-500">Media 2º Bach.</p>
+            <p id="avg-bach2-display" class="text-xl sm:text-2xl font-mono font-bold text-rose-950 mt-0.5">—</p>
+          </div>
+          <div class="px-4 py-2.5 rounded-2xl bg-lilac-100/80 border border-lilac-200 text-center">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-lilac-500">Media Bach. Total</p>
+            <p id="avg-bach-total-display" class="text-xl sm:text-2xl font-mono font-bold text-rose-950 mt-0.5">—</p>
+          </div>
+          <div class="col-span-2 sm:col-span-1 px-4 py-2.5 rounded-2xl bg-mint-100 border border-mint-200 text-center">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-mint-600">Nota Admisión (/14)</p>
+            <p id="avg-pau-display" class="text-xl sm:text-2xl font-mono font-bold text-mint-600 mt-0.5">—</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Tabla de Asignaturas de 2º de Bachillerato + TR (8 cols) -->
+        <div class="lg:col-span-8 bg-white/90 border border-blush-200/80 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display text-base font-bold text-rose-950 flex items-center gap-2">
+              <i data-lucide="book-marked" class="w-4 h-4 text-blush-500"></i>
+              <span>Tus Asignaturas y Treball de Recerca (TR)</span>
+            </h3>
+            <button onclick="resetAllGrades()" class="text-xs text-stone-400 hover:text-blush-500 font-medium flex items-center gap-1 transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Limpiar notas
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-blush-200/80 text-[11px] font-bold uppercase text-stone-500">
+                  <th class="py-2.5 pr-2">Asignatura</th>
+                  <th class="py-2.5 px-2 text-center w-20">1ª Ev.</th>
+                  <th class="py-2.5 px-2 text-center w-20">2ª Ev.</th>
+                  <th class="py-2.5 px-2 text-center w-20">3ª Ev.</th>
+                  <th class="py-2.5 pl-2 text-right w-24">Media Asig.</th>
+                </tr>
+              </thead>
+              <tbody id="grades-table-body" class="divide-y divide-blush-100 text-sm">
+                <!-- Filas generadas por JS -->
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[11px] text-stone-400">
+            * Puedes rellenar solo las evaluaciones que ya tengas: la calculadora hará la media automáticamente con las notas introducidas (de 0 a 10). El TR cuenta como una materia más de Bachillerato.
+          </p>
+        </div>
+
+        <!-- Simulador de Media 1º + 2º Bachillerato y Nota de Corte PAU (4 cols) -->
+        <div class="lg:col-span-4 space-y-6">
+          
+          <!-- Bloque 1º Bachillerato -->
+          <div class="bg-white/90 border border-lilac-200 rounded-2xl p-5 shadow-sm space-y-3.5">
+            <h3 class="font-display text-sm font-bold text-rose-950 flex items-center gap-2">
+              <i data-lucide="award" class="w-4 h-4 text-lilac-500"></i>
+              <span>Media de 1º de Bachillerato</span>
+            </h3>
+            <p class="text-xs text-stone-500">Pon tu media global de 1º para calcular la media total de Bachillerato (50% 1º + 50% 2º).</p>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">Nota media de 1º Bachillerato (0 - 10)</label>
+              <input type="number" id="grade-bach1" step="0.01" min="0" max="10" placeholder="Ej. 7.85" oninput="onPauInputChange()" class="w-full bg-cream-50 border border-lilac-200 rounded-xl px-3.5 py-2.5 text-sm font-mono font-semibold text-rose-950 focus:outline-none focus:border-lilac-500">
+            </div>
+          </div>
+
+          <!-- Simulador PAU / Selectividad -->
+          <div class="bg-white/90 border border-turq-200 rounded-2xl p-5 shadow-sm space-y-3.5">
+            <h3 class="font-display text-sm font-bold text-rose-950 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-turq-600"></i>
+              <span>Simulador Nota PAU (sobre 14)</span>
+            </h3>
+            <p class="text-xs text-stone-500">Fórmula: 60% Media Bachillerato + 40% Fase General + Específicas ponderadas.</p>
+
+            <div class="space-y-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Nota media Fase General PAU (0 - 10)</label>
+                <input type="number" id="grade-pau-general" step="0.01" min="0" max="10" placeholder="Ej. 7.50" oninput="onPauInputChange()" class="w-full bg-cream-50 border border-turq-200 rounded-xl px-3 py-2 text-sm font-mono text-rose-950 focus:outline-none focus:border-turq-400">
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 items-end">
+                <div class="col-span-2">
+                  <label class="block text-[11px] font-semibold text-stone-600 mb-1">Específica 1 (0 - 10)</label>
+                  <input type="number" id="grade-pau-esp1" step="0.01" min="0" max="10" placeholder="Ej. 8.0" oninput="onPauInputChange()" class="w-full bg-cream-50 border border-turq-200 rounded-xl px-3 py-2 text-sm font-mono text-rose-950 focus:outline-none focus:border-turq-400">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-stone-600 mb-1">Pond.</label>
+                  <select id="weight-pau-esp1" onchange="onPauInputChange()" class="w-full bg-cream-50 border border-turq-200 rounded-xl px-2 py-2 text-xs font-mono font-semibold text-turq-600">
+                    <option value="0.2">× 0.2</option>
+                    <option value="0.1">× 0.1</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 items-end">
+                <div class="col-span-2">
+                  <label class="block text-[11px] font-semibold text-stone-600 mb-1">Específica 2 (0 - 10)</label>
+                  <input type="number" id="grade-pau-esp2" step="0.01" min="0" max="10" placeholder="Ej. 7.5" oninput="onPauInputChange()" class="w-full bg-cream-50 border border-turq-200 rounded-xl px-3 py-2 text-sm font-mono text-rose-950 focus:outline-none focus:border-turq-400">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-stone-600 mb-1">Pond.</label>
+                  <select id="weight-pau-esp2" onchange="onPauInputChange()" class="w-full bg-cream-50 border border-turq-200 rounded-xl px-2 py-2 text-xs font-mono font-semibold text-turq-600">
+                    <option value="0.2">× 0.2</option>
+                    <option value="0.1">× 0.1</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-turq-100 flex items-center justify-between text-xs">
+              <span class="text-stone-500">Fase Acceso (/10):</span>
+              <span id="avg-access-10-display" class="font-mono font-bold text-rose-950">—</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL DE DETALLE DE DÍA (DESDE CALENDARIO) ==================== -->
+  <div id="day-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 modal-backdrop">
+    <div class="bg-white border border-blush-200 rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Cabecera del Modal del Día -->
+      <div class="p-4 sm:p-5 border-b border-blush-100 flex items-center justify-between bg-blush-50/70">
+        <div>
+          <span id="day-modal-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blush-100 text-blush-500 border border-blush-200">
+            Detalle del día
+          </span>
+          <h3 id="day-modal-title" class="font-display text-base sm:text-lg font-bold text-rose-950 capitalize mt-1">
+            Miércoles, 9 de Diciembre de 2026
+          </h3>
+        </div>
+        <button onclick="closeDayDetailModal()" class="p-2 rounded-xl text-stone-400 hover:text-rose-950 hover:bg-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Cuerpo desplazable del Modal -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-5 flex-1">
+        
+        <!-- 1. Exámenes en esa fecha -->
+        <div id="day-modal-exams-section" class="hidden space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-blush-500 flex items-center gap-1.5">
+            <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+            <span>Exámenes / Entregas este día</span>
+          </h4>
+          <div id="day-modal-exams-list" class="space-y-2"></div>
+        </div>
+
+        <!-- 2. Tareas y notas específicas para esta fecha exacta -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-mint-600 flex items-center gap-1.5">
+              <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+              <span>Tareas y eventos de este día</span>
+            </h4>
+            <span id="day-modal-habits-status" class="text-[11px] font-medium text-stone-400"></span>
+          </div>
+
+          <div id="day-modal-tasks-list" class="space-y-2">
+            <!-- Tareas específicas de ese YYYY-MM-DD -->
+          </div>
+
+          <!-- Formulario rápido para agregar tarea a este día específico -->
+          <form id="day-modal-add-task-form" class="flex gap-2 pt-1">
+            <input 
+              type="text" 
+              id="day-modal-new-task" 
+              placeholder="Añadir tema a repasar o recordatorio..." 
+              required
+              class="flex-1 bg-cream-50 border border-blush-200 rounded-xl px-3 py-2 text-xs sm:text-sm text-rose-950 placeholder-stone-400 focus:outline-none focus:border-mint-400"
+            />
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-mint-600 hover:bg-mint-600/90 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1 shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Añadir</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- 3. Horario de clases previsto según el día de la semana -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-turq-600 flex items-center gap-1.5">
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+              <span>Horario habitual de este día</span>
+            </h4>
+            <button onclick="closeDayDetailModal(); switchTab('schedule');" class="text-[11px] text-blush-500 hover:text-blush-600 font-semibold underline">
+              Editar horario
+            </button>
+          </div>
+          <div id="day-modal-schedule-list" class="space-y-2">
+            <!-- Bloques de horario -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PARA AÑADIR / EDITAR BLOQUE HORARIO ==================== -->
+  <div id="schedule-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white border border-blush-200 rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-blush-100 pb-3">
+        <h3 id="modal-schedule-title" class="font-display text-base font-bold text-rose-950">Añadir Bloque Horario</h3>
+        <button onclick="closeScheduleModal()" class="p-1.5 rounded-xl text-stone-400 hover:text-rose-950 hover:bg-blush-50">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="schedule-block-form" class="space-y-3.5">
+        <input type="hidden" id="edit-block-id" value="">
+        
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">Día de la semana</label>
+          <select id="block-day" class="w-full bg-cream-50 border border-blush-200 rounded-xl px-3 py-2.5 text-sm text-rose-950 focus:outline-none focus:border-blush-400">
+            <option value="1">Lunes</option>
+            <option value="2">Martes</option>
+            <option value="3">Miércoles</option>
+            <option value="4">Jueves</option>
+            <option value="5">Viernes</option>
+            <option value="6">Sábado</option>
+            <option value="0">Domingo</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Hora inicio</label>
+            <input type="time" id="block-start" required value="17:00" class="w-full bg-cream-50 border border-blush-200 rounded-xl px-3 py-2 text-sm text-rose-950 focus:outline-none focus:border-blush-400">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Hora fin</label>
+            <input type="time" id="block-end" required value="18:30" class="w-full bg-cream-50 border border-blush-200 rounded-xl px-3 py-2 text-sm text-rose-950 focus:outline-none focus:border-blush-400">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">Asignatura o Actividad</label>
+          <input type="text" id="block-activity" required placeholder="Ej. Repasar Historia del Arte / Gimnasio" class="w-full bg-cream-50 border border-blush-200 rounded-xl px-3 py-2.5 text-sm text-rose-950 focus:outline-none focus:border-blush-400">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">Categoría</label>
+          <select id="block-category" class="w-full bg-cream-50 border border-blush-200 rounded-xl px-3 py-2.5 text-sm text-rose-950 focus:outline-none focus:border-blush-400">
+            <option value="study">🌿 Estudio / Repaso</option>
+            <option value="class">🩵 Clase Instituto</option>
+            <option value="tr">💜 Treball de Recerca (TR)</option>
+            <option value="personal">🌸 Patio / Descanso / Personal</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeScheduleModal()" class="px-4 py-2 rounded-xl bg-cream-100 hover:bg-cream-200/70 text-stone-600 text-sm font-medium transition">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-blush-400 hover:bg-blush-500 text-white text-sm font-semibold transition shadow-sm">
+            Guardar Bloque
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lógica Completa de la Aplicación FocusDam -->
+  <script>
+    // ==================== ESTADO Y PERSISTENCIA (LOCALSTORAGE) ====================
+    const STORAGE_KEY = 'focusdam_bachillerato_v1';
+
+    const DAYS_MAP = [
+      { id: 1, name: 'Lunes', short: 'Lun' },
+      { id: 2, name: 'Martes', short: 'Mar' },
+      { id: 3, name: 'Miércoles', short: 'Mié' },
+      { id: 4, name: 'Jueves', short: 'Jue' },
+      { id: 5, name: 'Viernes', short: 'Vie' },
+      { id: 6, name: 'Sábado', short: 'Sáb' },
+      { id: 0, name: 'Domingo', short: 'Dom' }
+    ];
+
+    // Asignaturas oficiales de 2º de Bachillerato extraídas de su horario + TR
+    const BACH_SUBJECTS = [
+      { id: 'filo', name: 'Historia de la Filosofía' },
+      { id: 'empresa', name: 'Funcionamiento de la Empresa' },
+      { id: 'mates', name: 'Matemáticas' },
+      { id: 'catalan', name: 'Lengua Catalana y Literatura' },
+      { id: 'arte', name: 'Historia del Arte' },
+      { id: 'ingles', name: 'Lengua Extranjera (Inglés)' },
+      { id: 'geografia', name: 'Geografía' },
+      { id: 'castellano', name: 'Lengua Castellana y Literatura' },
+      { id: 'historia', name: 'Historia' },
+      { id: 'tr', name: 'Treball de Recerca (TR)' }
+    ];
+
+    // Horario exacto extraído de su captura de 08:00 a 14:30 + bloques recomendados de tarde
+    function getDefaultSchedule() {
+      return [
+        // LUNES
+        { id: 'm1', day: 1, start: '08:00', end: '09:00', activity: 'Historia de la Filosofía', category: 'class' },
+        { id: 'm2', day: 1, start: '09:00', end: '10:00', activity: 'Lengua Catalana', category: 'class' },
+        { id: 'm3', day: 1, start: '10:00', end: '11:00', activity: 'Historia del Arte', category: 'class' },
+        { id: 'm4', day: 1, start: '11:00', end: '11:30', activity: 'Patio / Descanso', category: 'personal' },
+        { id: 'm5', day: 1, start: '11:30', end: '12:30', activity: 'Funcionamiento de la Empresa', category: 'class' },
+        { id: 'm6', day: 1, start: '12:30', end: '13:30', activity: 'Matemáticas', category: 'class' },
+        { id: 'm7', day: 1, start: '13:30', end: '14:30', activity: 'Historia', category: 'class' },
+        { id: 'm8', day: 1, start: '17:00', end: '18:30', activity: 'Estudio: Historia y Filosofía', category: 'study' },
+
+        // MARTES
+        { id: 't1', day: 2, start: '08:00', end: '09:00', activity: 'Funcionamiento de la Empresa', category: 'class' },
+        { id: 't2', day: 2, start: '09:00', end: '10:00', activity: 'Lengua Catalana', category: 'class' },
+        { id: 't3', day: 2, start: '10:00', end: '11:00', activity: 'Matemáticas', category: 'class' },
+        { id: 't4', day: 2, start: '11:00', end: '11:30', activity: 'Patio / Descanso', category: 'personal' },
+        { id: 't5', day: 2, start: '11:30', end: '12:30', activity: 'Historia del Arte', category: 'class' },
+        { id: 't6', day: 2, start: '12:30', end: '13:30', activity: 'Lengua Castellana', category: 'class' },
+        { id: 't7', day: 2, start: '13:30', end: '14:30', activity: 'Geografía', category: 'class' },
+        { id: 't8', day: 2, start: '17:00', end: '18:30', activity: 'Ejercicios de Matemáticas y Empresa', category: 'study' },
+
+        // MIÉRCOLES
+        { id: 'w1', day: 3, start: '08:00', end: '09:00', activity: 'Matemáticas', category: 'class' },
+        { id: 'w2', day: 3, start: '09:00', end: '10:00', activity: 'Historia del Arte', category: 'class' },
+        { id: 'w3', day: 3, start: '10:00', end: '11:00', activity: 'Geografía', category: 'class' },
+        { id: 'w4', day: 3, start: '11:00', end: '11:30', activity: 'Patio / Descanso', category: 'personal' },
+        { id: 'w5', day: 3, start: '11:30', end: '12:30', activity: 'Inglés', category: 'class' },
+        { id: 'w6', day: 3, start: '12:30', end: '13:30', activity: 'Funcionamiento de la Empresa', category: 'class' },
+        { id: 'w7', day: 3, start: '13:30', end: '14:30', activity: 'Historia de la Filosofía', category: 'class' },
+        { id: 'w8', day: 3, start: '17:00', end: '18:30', activity: 'Avanzar Treball de Recerca (TR)', category: 'tr' },
+
+        // JUEVES
+        { id: 'th1', day: 4, start: '08:00', end: '09:00', activity: 'Historia de la Filosofía', category: 'class' },
+        { id: 'th2', day: 4, start: '09:00', end: '10:00', activity: 'Inglés', category: 'class' },
+        { id: 'th3', day: 4, start: '10:00', end: '11:00', activity: 'Historia del Arte', category: 'class' },
+        { id: 'th4', day: 4, start: '11:00', end: '11:30', activity: 'Patio / Descanso', category: 'personal' },
+        { id: 'th5', day: 4, start: '11:30', end: '12:30', activity: 'Historia', category: 'class' },
+        { id: 'th6', day: 4, start: '12:30', end: '13:30', activity: 'Funcionamiento de la Empresa', category: 'class' },
+        { id: 'th7', day: 4, start: '13:30', end: '14:30', activity: 'Geografía', category: 'class' },
+        { id: 'th8', day: 4, start: '17:00', end: '18:30', activity: 'Estudio: Geografía y Hª del Arte', category: 'study' },
+
+        // VIERNES
+        { id: 'f1', day: 5, start: '08:00', end: '09:00', activity: 'Inglés', category: 'class' },
+        { id: 'f2', day: 5, start: '09:00', end: '10:00', activity: 'Geografía', category: 'class' },
+        { id: 'f3', day: 5, start: '10:00', end: '11:00', activity: 'Lengua Castellana', category: 'class' },
+        { id: 'f4', day: 5, start: '11:00', end: '11:30', activity: 'Patio / Descanso', category: 'personal' },
+        { id: 'f5', day: 5, start: '11:30', end: '12:30', activity: 'Matemáticas', category: 'class' },
+        { id: 'f6', day: 5, start: '12:30', end: '13:30', activity: 'Historia', category: 'class' },
+        { id: 'f7', day: 5, start: '13:30', end: '14:30', activity: 'Tutoría / Optativa', category: 'class' },
+        { id: 'f8', day: 5, start: '16:30', end: '18:00', activity: 'Repaso Catalán, Castellano e Inglés', category: 'study' },
+
+        // SÁBADO
+        { id: 's1', day: 6, start: '10:30', end: '12:30', activity: 'Bloque fuerte: Preparar exámenes semana', category: 'study' },
+
+        // DOMINGO
+        { id: 'su1', day: 0, start: '17:00', end: '18:30', activity: 'Repaso ligero y organizar mochila', category: 'study' }
+      ];
+    }
+
+    function getDefaultHabits() {
+      return [
+        { id: 'h_study', title: 'Estudiar o hacer esquemas (mín. 1h 30m)', tag: 'Estudio' },
+        { id: 'h_tr', title: 'Avanzar o revisar Treball de Recerca (TR)', tag: 'TR' },
+        { id: 'h_water', title: 'Beber 2L de agua al día (8 vasos)', tag: 'Salud', isWater: true },
+        { id: 'h_tiktok', title: 'Respetar límite diario de TikTok', tag: 'Enfoque', isTiktokHabit: true },
+        { id: 'h_care', title: 'Descansar bien y desconectar antes de dormir', tag: 'Bienestar' }
+      ];
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - (offset * 60 * 1000));
+      return local.toISOString().split('T')[0];
+    }
+
+    let appState = {
+      habits: getDefaultHabits(),
+      completedByDate: {},
+      waterByDate: {},
+      tiktokLimitMinutes: 60, // Por defecto 1h 00m en época de exámenes
+      tiktokUsedByDate: {},
+      streak: 1,
+      lastStreakDate: null,
+      schedule: getDefaultSchedule(),
+      // Exámenes extraídos exactamente de su agenda física de diciembre 2026
+      exams: [
+        { id: 'ex_8_tr', title: 'Pre-TR (Entrega previa Treball de Recerca)', subject: 'Treball de Recerca (TR)', date: '2026-12-08', type: 'Entrega TR' },
+        { id: 'ex_9_hist', title: 'Recuperación de Historia', subject: 'Historia', date: '2026-12-09', type: 'Recuperación' },
+        { id: 'ex_9_mat', title: 'Examen de Matemáticas', subject: 'Matemáticas', date: '2026-12-09', type: 'Examen' },
+        { id: 'ex_9_ing', title: 'Examen Inglés (Writing)', subject: 'Inglés', date: '2026-12-09', type: 'Examen' },
+        { id: 'ex_11_hist', title: 'Examen de Historia', subject: 'Historia', date: '2026-12-11', type: 'Examen' },
+        { id: 'ex_14_cat', title: 'Examen de Lengua Catalana', subject: 'Lengua Catalana', date: '2026-12-14', type: 'Examen' },
+        { id: 'ex_14_art', title: 'Examen de Historia del Arte', subject: 'Historia del Arte', date: '2026-12-14', type: 'Examen' },
+        { id: 'ex_15_cast', title: 'Examen de Lengua Castellana', subject: 'Lengua Castellana', date: '2026-12-15', type: 'Examen' },
+        { id: 'ex_16_filo', title: 'Recuperación de Filosofía', subject: 'Historia de la Filosofía', date: '2026-12-16', type: 'Recuperación' },
+        { id: 'ex_16_ing', title: 'Examen de Inglés', subject: 'Inglés', date: '2026-12-16', type: 'Examen' },
+        { id: 'ex_18_geo', title: 'Examen de Geografía', subject: 'Geografía', date: '2026-12-18', type: 'Examen' },
+        { id: 'ex_20_tr', title: 'Lliurament TR (Entrega Final Treball de Recerca)', subject: 'Treball de Recerca (TR)', date: '2026-12-20', type: 'Entrega TR' }
+      ],
+      notes: [
+        { id: 'n1', text: '7 y 8 de diciembre son ¡FIESTA! Aprovecha el puente para dejar listos el Pre-TR y el miércoles 9 (Recu Historia, Mates y Writing Inglés).', tag: 'Exámenes', date: 'Fijada' },
+        { id: 'n2', text: '11 de diciembre: Examen Historia + Actividad Geografía. 20 de diciembre: ¡Lliurament final del TR!', tag: 'TR', date: 'Fijada' }
+      ],
+      tasksByDate: {
+        '2026-12-07': [{ id: 't_dec7', text: '🎉 ¡FIESTA! Sin instituto — Repaso Mates + Recu Historia', done: false }],
+        '2026-12-08': [{ id: 't_dec8', text: '🎉 ¡FIESTA! Sin instituto — Revisar Pre-TR y Writing Inglés', done: false }],
+        '2026-12-11': [{ id: 't_dec11', text: 'Entregar Actividad de Geografía (Act Geo)', done: false }],
+        '2026-12-20': [{ id: 't_dec20', text: '🎓 ¡Lliurament TR! Revisar encuadernación y portada', done: false }]
+      },
+      grades: {
+        bach1: '',
+        subjects: {}, // { filo: { ev1: '', ev2: '', ev3: '' }, ... }
+        pauGeneral: '',
+        pauEsp1: '',
+        pauWeight1: '0.2',
+        pauEsp2: '',
+        pauWeight2: '0.2'
+      },
+      scratchpad: ''
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            ...appState,
+            ...parsed,
+            completedByDate: parsed.completedByDate || {},
+            waterByDate: parsed.waterByDate || {},
+            tiktokUsedByDate: parsed.tiktokUsedByDate || {},
+            tasksByDate: parsed.tasksByDate || appState.tasksByDate,
+            grades: {
+              ...appState.grades,
+              ...(parsed.grades || {}),
+              subjects: (parsed.grades && parsed.grades.subjects) || {}
+            }
+          };
+        }
+      } catch (e) {
+        console.error('Error cargando datos locales:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Error guardando datos locales:', e);
+      }
+    }
+
+    // ==================== NOTIFICACIONES TOAST PASTEL ====================
+    function showToast(message, type = 'pink') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      const colors =
+        type === 'lilac'
+          ? 'bg-lilac-100/95 border-lilac-300 text-lilac-500'
+          : type === 'mint'
+          ? 'bg-mint-100/95 border-mint-200 text-mint-600'
+          : 'bg-blush-50/95 border-blush-300 text-blush-500';
+
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-semibold shadow-lg backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 ${colors}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // ==================== NAVEGACIÓN ENTRE PESTAÑAS ====================
+    function switchTab(tabName) {
+      const views = ['dashboard', 'calendar', 'schedule', 'exams', 'grades'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        const btn = document.getElementById(`tab-btn-${v}`);
+        if (!el || !btn) return;
+        if (v === tabName) {
+          el.classList.remove('hidden');
+          btn.classList.add('bg-white', 'text-blush-500', 'shadow-sm', 'font-semibold');
+          btn.classList.remove('text-stone-500', 'font-medium');
+        } else {
+          el.classList.add('hidden');
+          btn.classList.remove('bg-white', 'text-blush-500', 'shadow-sm', 'font-semibold');
+          btn.classList.add('text-stone-500', 'font-medium');
+        }
+      });
+
+      if (tabName === 'dashboard') {
+        updateWeeklyChart();
+      } else if (tabName === 'calendar') {
+        renderCalendar();
+      } else if (tabName === 'grades') {
+        recalculateAllGrades();
+      }
+    }
+
+    // ==================== CONTEXTO DIARIO Y CABECERA ====================
+    function renderHeaderAndContext() {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('es-ES', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+      const dateLabel = document.getElementById('current-date-label');
+      if (dateLabel) dateLabel.textContent = dateStr;
+
+      const dayNum = now.getDay();
+      const dayObj = DAYS_MAP.find(d => d.id === dayNum) || DAYS_MAP[0];
+      const todayDayNameEl = document.getElementById('today-day-name');
+      if (todayDayNameEl) todayDayNameEl.textContent = dayObj.name;
+
+      const streakEl = document.getElementById('streak-count');
+      if (streakEl) streakEl.textContent = appState.streak;
+
+      const titleEl = document.getElementById('context-title');
+      const subEl = document.getElementById('context-subtitle');
+      const iconBox = document.getElementById('context-icon-box');
+
+      if (!titleEl || !subEl || !iconBox) return;
+
+      const todayISO = getTodayISO();
+      if (todayISO === '2026-12-07' || todayISO === '2026-12-08') {
+        titleEl.textContent = `${dayObj.name} de Puente: ¡Hoy no hay instituto! 🌸`;
+        subEl.textContent = 'Día ideal para dejar listos el Pre-TR y repasar con calma para los exámenes del miércoles 9.';
+        iconBox.className = 'w-10 h-10 rounded-2xl bg-blush-100 text-blush-500 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0';
+      } else if (dayNum === 0 || dayNum === 6) {
+        titleEl.textContent = `${dayObj.name} de Fin de Semana: Descansa y organiza tus temas`;
+        subEl.textContent = 'Haz un bloque corto de repaso por la mañana y disfruta del resto del día sin culpa.';
+        iconBox.className = 'w-10 h-10 rounded-2xl bg-mint-100 text-mint-600 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0';
+      } else {
+        titleEl.textContent = `${dayObj.name}: Instituto (08:00–14:30) + Tarde para ti`;
+        subEl.textContent = 'Recuerda beber tus 2L de agua y controlar TikTok para terminar pronto tus tareas.';
+        iconBox.className = 'w-10 h-10 rounded-2xl bg-lilac-100 text-lilac-500 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0';
+      }
+    }
+
+    // ==================== GESTIÓN DE HÁBITOS, AGUA Y TIKTOK ====================
+    function getTagBadgeStyle(tag) {
+      switch (tag) {
+        case 'Estudio':
+          return 'bg-mint-100 text-mint-600 border-mint-200';
+        case 'TR':
+          return 'bg-lilac-100 text-lilac-500 border-lilac-200';
+        case 'Salud':
+          return 'bg-turq-100 text-turq-600 border-turq-200';
+        case 'Enfoque':
+          return 'bg-blush-100 text-blush-500 border-blush-200';
+        default:
+          return 'bg-cream-200/70 text-stone-600 border-cream-300';
+      }
+    }
+
+    function syncTiktokHabitWithLimit() {
+      const todayISO = getTodayISO();
+      const used = appState.tiktokUsedByDate[todayISO] || 0;
+      const limit = Number(appState.tiktokLimitMinutes) || 60;
+      const tiktokHabit = appState.habits.find(h => h.isTiktokHabit);
+      if (!tiktokHabit) return;
+
+      if (!appState.completedByDate[todayISO]) {
+        appState.completedByDate[todayISO] = [];
+      }
+
+      const idx = appState.completedByDate[todayISO].indexOf(tiktokHabit.id);
+      if (used <= limit) {
+        if (idx === -1) appState.completedByDate[todayISO].push(tiktokHabit.id);
+      } else {
+        if (idx > -1) appState.completedByDate[todayISO].splice(idx, 1);
+      }
+    }
+
+    function addWaterGlass() {
+      const todayISO = getTodayISO();
+      const current = appState.waterByDate[todayISO] || 0;
+      const next = current >= 8 ? 0 : current + 1;
+      appState.waterByDate[todayISO] = next;
+
+      const waterHabit = appState.habits.find(h => h.isWater);
+      if (waterHabit) {
+        if (!appState.completedByDate[todayISO]) appState.completedByDate[todayISO] = [];
+        const idx = appState.completedByDate[todayISO].indexOf(waterHabit.id);
+        if (next >= 8 && idx === -1) {
+          appState.completedByDate[todayISO].push(waterHabit.id);
+          showToast('¡Genial bonita! Meta de 2L de agua completada 💧', 'mint');
+        } else if (next < 8 && idx > -1) {
+          appState.completedByDate[todayISO].splice(idx, 1);
+        }
+      }
+
+      saveState();
+      renderHabits();
+      updateWeeklyChart();
+    }
+
+    function renderHabits() {
+      const container = document.getElementById('habits-list');
+      if (!container) return;
+
+      syncTiktokHabitWithLimit();
+      const todayISO = getTodayISO();
+      const completedToday = appState.completedByDate[todayISO] || [];
+      const glassesToday = appState.waterByDate[todayISO] || 0;
+
+      container.innerHTML = '';
+
+      if (appState.habits.length === 0) {
+        container.innerHTML = `<p class="text-xs text-stone-400 text-center py-6">No hay hábitos aún. Añade el primero abajo.</p>`;
+      }
+
+      appState.habits.forEach(habit => {
+        const isDone = completedToday.includes(habit.id);
+        const item = document.createElement('div');
+        item.className = `habit-check-anim flex items-center justify-between gap-3 p-3.5 rounded-2xl border ${
+          isDone
+            ? 'bg-mint-100/45 border-mint-200'
+            : 'bg-cream-50/90 border-blush-200/70 hover:border-blush-300'
+        }`;
+
+        const waterControlHTML = habit.isWater
+          ? `<button type="button" onclick="addWaterGlass()" class="px-2.5 py-1 rounded-xl bg-turq-100 hover:bg-turq-200/70 text-turq-600 border border-turq-200 text-[11px] font-mono font-semibold shrink-0 transition" title="Sumar vaso de 250ml">
+               +💧 ${glassesToday}/8 (${(glassesToday * 0.25).toFixed(2)}L)
+             </button>`
+          : '';
+
+        item.innerHTML = `
+          <button type="button" onclick="toggleHabit('${habit.id}')" class="flex items-center gap-3.5 text-left flex-1 min-w-0">
+            <div class="w-6 h-6 rounded-xl flex items-center justify-center border transition shrink-0 ${
+              isDone
+                ? 'bg-mint-400 border-mint-600/30 text-white'
+                : 'bg-white border-blush-300 text-transparent hover:border-blush-400'
+            }">
+              <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-medium truncate ${isDone ? 'habit-done-text' : 'text-rose-950'}">${habit.title}</p>
+              <span class="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border ${getTagBadgeStyle(habit.tag)}">
+                ${habit.tag}
+              </span>
+            </div>
+          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${waterControlHTML}
+            <button type="button" onclick="deleteHabit('${habit.id}')" class="p-1.5 rounded-xl text-stone-400 hover:text-blush-500 hover:bg-blush-50 transition" title="Eliminar hábito">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+
+      const total = appState.habits.length;
+      const doneCount = appState.habits.filter(h => completedToday.includes(h.id)).length;
+      const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+
+      const badge = document.getElementById('daily-progress-badge');
+      const bar = document.getElementById('daily-progress-bar');
+      if (badge) badge.textContent = `${doneCount}/${total} (${pct}%)`;
+      if (bar) bar.style.width = `${pct}%`;
+
+      if (total > 0 && doneCount === total && appState.lastStreakDate !== todayISO) {
+        appState.streak += 1;
+        appState.lastStreakDate = todayISO;
+        saveState();
+        const streakEl = document.getElementById('streak-count');
+        if (streakEl) streakEl.textContent = appState.streak;
+        showToast(`💖 ¡Racha de ${appState.streak} días! ¡Tú puedes con todo!`);
+      }
+
+      lucide.createIcons();
+    }
+
+    function toggleHabit(habitId) {
+      const todayISO = getTodayISO();
+      if (!appState.completedByDate[todayISO]) {
+        appState.completedByDate[todayISO] = [];
+      }
+
+      const list = appState.completedByDate[todayISO];
+      const idx = list.indexOf(habitId);
+      const habit = appState.habits.find(h => h.id === habitId);
+
+      if (idx > -1) {
+        list.splice(idx, 1);
+        if (habit && habit.isWater) appState.waterByDate[todayISO] = 0;
+      } else {
+        list.push(habitId);
+        if (habit && habit.isWater) appState.waterByDate[todayISO] = 8;
+        showToast('¡Hábito completado! 🌸', 'mint');
+      }
+
+      saveState();
+      renderHabits();
+      updateWeeklyChart();
+    }
+
+    function deleteHabit(habitId) {
+      appState.habits = appState.habits.filter(h => h.id !== habitId);
+      saveState();
+      renderHabits();
+      updateWeeklyChart();
+      showToast('Hábito eliminado');
+    }
+
+    document.getElementById('add-habit-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const titleInput = document.getElementById('new-habit-title');
+      const tagSelect = document.getElementById('new-habit-tag');
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      appState.habits.push({
+        id: 'h_' + Date.now(),
+        title,
+        tag: tagSelect.value
+      });
+
+      titleInput.value = '';
+      saveState();
+      renderHabits();
+      updateWeeklyChart();
+      showToast('Nuevo hábito añadido ✨');
+    });
+
+    // ==================== REGULADOR PROGRESIVO DE TIKTOK ====================
+    let tiktokTimerInterval = null;
+    let tiktokSessionSeconds = 0;
+
+    function formatMinutesReadable(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    }
+
+    function renderTiktokRegulator() {
+      const todayISO = getTodayISO();
+      const used = appState.tiktokUsedByDate[todayISO] || 0;
+      const limit = Number(appState.tiktokLimitMinutes) || 60;
+
+      const stageSelect = document.getElementById('tiktok-stage-select');
+      if (stageSelect) stageSelect.value = String(limit);
+
+      const usedLabel = document.getElementById('tiktok-used-label');
+      const remBadge = document.getElementById('tiktok-remaining-badge');
+      const bar = document.getElementById('tiktok-progress-bar');
+
+      if (usedLabel) usedLabel.textContent = formatMinutesReadable(used);
+
+      const remaining = limit - used;
+      const pct = Math.min(100, Math.round((used / limit) * 100));
+
+      if (remBadge && bar) {
+        if (remaining >= 0) {
+          remBadge.textContent = `Quedan ${formatMinutesReadable(remaining)}`;
+          remBadge.className = 'font-mono font-semibold px-2.5 py-0.5 rounded-lg bg-mint-100 text-mint-600 border border-mint-200';
+          bar.className = 'h-full bg-lilac-500 transition-all duration-300 rounded-full';
+        } else {
+          remBadge.textContent = `Pasado +${formatMinutesReadable(Math.abs(remaining))}`;
+          remBadge.className = 'font-mono font-semibold px-2.5 py-0.5 rounded-lg bg-blush-100 text-blush-500 border border-blush-300';
+          bar.className = 'h-full bg-blush-500 transition-all duration-300 rounded-full';
+        }
+        bar.style.width = `${pct}%`;
+      }
+    }
+
+    function changeTiktokStage(newLimit) {
+      appState.tiktokLimitMinutes = Number(newLimit);
+      saveState();
+      renderTiktokRegulator();
+      renderHabits();
+      updateWeeklyChart();
+      showToast(`Límite de TikTok ajustado a ${formatMinutesReadable(appState.tiktokLimitMinutes)}`, 'lilac');
+    }
+
+    function addTiktokMinutes(mins) {
+      const todayISO = getTodayISO();
+      appState.tiktokUsedByDate[todayISO] = (appState.tiktokUsedByDate[todayISO] || 0) + mins;
+      saveState();
+      renderTiktokRegulator();
+      renderHabits();
+      updateWeeklyChart();
+
+      const used = appState.tiktokUsedByDate[todayISO];
+      if (used > appState.tiktokLimitMinutes) {
+        showToast('🌸 ¡Ojo! Has pasado tu límite diario de TikTok', 'pink');
+      } else {
+        showToast(`+${mins}m registrados en TikTok`, 'lilac');
+      }
+    }
+
+    function resetTiktokToday() {
+      const todayISO = getTodayISO();
+      appState.tiktokUsedByDate[todayISO] = 0;
+      if (tiktokTimerInterval) {
+        clearInterval(tiktokTimerInterval);
+        tiktokTimerInterval = null;
+        tiktokSessionSeconds = 0;
+        const label = document.getElementById('tiktok-timer-label');
+        if (label) label.textContent = 'Iniciar TikTok';
+      }
+      saveState();
+      renderTiktokRegulator();
+      renderHabits();
+      updateWeeklyChart();
+      showToast('Contador de TikTok reiniciado');
+    }
+
+    function toggleTiktokTimer() {
+      const btn = document.getElementById('tiktok-timer-btn');
+      const label = document.getElementById('tiktok-timer-label');
+      if (!btn || !label) return;
+
+      if (tiktokTimerInterval) {
+        clearInterval(tiktokTimerInterval);
+        tiktokTimerInterval = null;
+        const addedMins = Math.max(1, Math.round(tiktokSessionSeconds / 60));
+        tiktokSessionSeconds = 0;
+        label.textContent = 'Iniciar TikTok';
+        btn.classList.remove('bg-blush-100', 'text-blush-500', 'border-blush-300');
+        btn.classList.add('bg-lilac-100', 'text-lilac-500', 'border-lilac-200');
+        addTiktokMinutes(addedMins);
+      } else {
+        tiktokSessionSeconds = 0;
+        btn.classList.remove('bg-lilac-100', 'text-lilac-500', 'border-lilac-200');
+        btn.classList.add('bg-blush-100', 'text-blush-500', 'border-blush-300');
+        label.textContent = 'Pausar (00:00)';
+        showToast('Temporizador de TikTok activo 📱', 'lilac');
+
+        tiktokTimerInterval = setInterval(() => {
+          tiktokSessionSeconds += 1;
+          const m = String(Math.floor(tiktokSessionSeconds / 60)).padStart(2, '0');
+          const s = String(tiktokSessionSeconds % 60).padStart(2, '0');
+          label.textContent = `Pausar (${m}:${s})`;
+        }, 1000);
+      }
+    }
+
+    // ==================== GRÁFICA DE PROGRESO SEMANAL ====================
+    let weeklyChartInstance = null;
+
+    function getLast7DaysData() {
+      const labels = [];
+      const values = [];
+      const totalHabits = appState.habits.length || 1;
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const offset = d.getTimezoneOffset();
+        const local = new Date(d.getTime() - (offset * 60 * 1000));
+        const iso = local.toISOString().split('T')[0];
+
+        const dayShort = d.toLocaleDateString('es-ES', { weekday: 'short' });
+        labels.push(dayShort.charAt(0).toUpperCase() + dayShort.slice(1, 3));
+
+        const doneList = appState.completedByDate[iso] || [];
+        const validDone = appState.habits.filter(h => doneList.includes(h.id)).length;
+        const pct = Math.round((validDone / totalHabits) * 100);
+        values.push(pct);
+      }
+
+      return { labels, values };
+    }
+
+    function updateWeeklyChart() {
+      const canvas = document.getElementById('weeklyChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const { labels, values } = getLast7DaysData();
+      const avg = Math.round(values.reduce((acc, v) => acc + v, 0) / values.length);
+      const avgLabel = document.getElementById('weekly-avg-label');
+      if (avgLabel) avgLabel.textContent = `Media: ${avg}%`;
+
+      if (weeklyChartInstance) {
+        weeklyChartInstance.data.labels = labels;
+        weeklyChartInstance.data.datasets[0].data = values;
+        weeklyChartInstance.update();
+        return;
+      }
+
+      weeklyChartInstance = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: '% Hábitos',
+            data: values,
+            backgroundColor: values.map((_, idx) => idx === 6 ? 'rgba(232, 138, 166, 0.85)' : 'rgba(78, 184, 199, 0.55)'),
+            borderColor: values.map((_, idx) => idx === 6 ? '#D66588' : '#268996'),
+            borderWidth: 1.5,
+            borderRadius: 10,
+            maxBarThickness: 28
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#FFFFFF',
+              titleColor: '#4A3B42',
+              bodyColor: '#6B5A62',
+              borderColor: '#FAD1DC',
+              borderWidth: 1,
+              callbacks: {
+                label: (ctx) => `Completado: ${ctx.parsed.y}%`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                color: '#8C7A82',
+                font: { size: 10 },
+                callback: (v) => v + '%'
+              },
+              grid: { color: 'rgba(244, 180, 198, 0.25)' }
+            },
+            x: {
+              ticks: { color: '#6B5A62', font: { size: 11, weight: '600' } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // ==================== HORARIO SEMANAL EDITABLE ====================
+    function getCategoryBadge(cat) {
+      switch (cat) {
+        case 'class':
+          return {
+            label: 'Clase',
+            dot: 'bg-turq-400',
+            box: 'bg-turq-100/70 border-turq-200 text-turq-600'
+          };
+        case 'tr':
+          return {
+            label: 'TR',
+            dot: 'bg-lilac-500',
+            box: 'bg-lilac-100/80 border-lilac-200 text-lilac-500'
+          };
+        case 'study':
+          return {
+            label: 'Estudio',
+            dot: 'bg-mint-400',
+            box: 'bg-mint-100/75 border-mint-200 text-mint-600'
+          };
+        default:
+          return {
+            label: 'Descanso',
+            dot: 'bg-blush-400',
+            box: 'bg-blush-50 border-blush-200 text-blush-500'
+          };
+      }
+    }
+
+    function renderSchedule() {
+      const todayNum = new Date().getDay();
+      const todayPreview = document.getElementById('today-schedule-preview');
+      if (todayPreview) {
+        const todayBlocks = appState.schedule
+          .filter(b => Number(b.day) === todayNum)
+          .sort((a, b) => a.start.localeCompare(b.start));
+
+        if (todayBlocks.length === 0) {
+          todayPreview.innerHTML = `<p class="text-xs text-stone-400 py-2">No tienes clases programadas hoy. ¡Disfruta o añade un bloque de repaso!</p>`;
+        } else {
+          todayPreview.innerHTML = todayBlocks.map(b => {
+            const st = getCategoryBadge(b.category);
+            return `
+              <div class="flex items-center justify-between p-2.5 rounded-xl border ${st.box}">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-2 h-2 rounded-full ${st.dot} shrink-0"></span>
+                  <span class="text-xs font-mono font-semibold shrink-0">${b.start} – ${b.end}</span>
+                  <span class="text-xs sm:text-sm font-medium truncate">${b.activity}</span>
+                </div>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-white/70 shrink-0">${st.label}</span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      const grid = document.getElementById('weekly-schedule-grid');
+      if (!grid) return;
+
+      grid.innerHTML = '';
+      DAYS_MAP.forEach(dayObj => {
+        const isToday = dayObj.id === todayNum;
+        const blocks = appState.schedule
+          .filter(b => Number(b.day) === dayObj.id)
+          .sort((a, b) => a.start.localeCompare(b.start));
+
+        const col = document.createElement('div');
+        col.className = `rounded-2xl border p-3.5 flex flex-col gap-2.5 shadow-sm ${
+          isToday
+            ? 'bg-white border-blush-400 ring-2 ring-blush-200/60'
+            : 'bg-white/85 border-blush-200/80'
+        }`;
+
+        col.innerHTML = `
+          <div class="flex items-center justify-between pb-2 border-b border-blush-100">
+            <div class="flex items-center gap-1.5">
+              <span class="font-display text-sm font-bold ${isToday ? 'text-blush-500' : 'text-rose-950'}">${dayObj.name}</span>
+              ${isToday ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blush-100 text-blush-500">HOY</span>' : ''}
+            </div>
+            <button type="button" onclick="openScheduleModal(null, ${dayObj.id})" class="p-1 rounded-lg text-stone-400 hover:text-blush-500 hover:bg-blush-50 transition" title="Añadir bloque en ${dayObj.name}">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="space-y-2 flex-1">
+            ${blocks.length === 0
+              ? '<p class="text-[11px] text-stone-400 py-4 text-center">Día libre</p>'
+              : blocks.map(b => {
+                  const st = getCategoryBadge(b.category);
+                  return `
+                    <div class="group p-2.5 rounded-xl border ${st.box} space-y-1 transition">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="text-[11px] font-mono font-semibold">${b.start} - ${b.end}</span>
+                        <div class="flex items-center gap-0.5 opacity-80 group-hover:opacity-100">
+                          <button type="button" onclick="openScheduleModal('${b.id}')" class="p-1 rounded hover:bg-white/60" title="Editar">
+                            <i data-lucide="pencil" class="w-3 h-3"></i>
+                          </button>
+                          <button type="button" onclick="deleteScheduleBlock('${b.id}')" class="p-1 rounded hover:bg-white/60 text-rose-500" title="Eliminar">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                          </button>
+                        </div>
+                      </div>
+                      <p class="text-xs font-semibold leading-snug">${b.activity}</p>
+                    </div>
+                  `;
+                }).join('')
+            }
+          </div>
+        `;
+        grid.appendChild(col);
+      });
+
+      lucide.createIcons();
+    }
+
+    function openScheduleModal(blockId = null, defaultDay = null) {
+      const modal = document.getElementById('schedule-modal');
+      const titleEl = document.getElementById('modal-schedule-title');
+      const idInput = document.getElementById('edit-block-id');
+      const daySelect = document.getElementById('block-day');
+      const startInput = document.getElementById('block-start');
+      const endInput = document.getElementById('block-end');
+      const actInput = document.getElementById('block-activity');
+      const catSelect = document.getElementById('block-category');
+
+      if (blockId) {
+        const block = appState.schedule.find(b => b.id === blockId);
+        if (!block) return;
+        titleEl.textContent = 'Editar Bloque Horario';
+        idInput.value = block.id;
+        daySelect.value = String(block.day);
+        startInput.value = block.start;
+        endInput.value = block.end;
+        actInput.value = block.activity;
+        catSelect.value = block.category;
+      } else {
+        titleEl.textContent = 'Añadir Bloque Horario';
+        idInput.value = '';
+        daySelect.value = defaultDay !== null ? String(defaultDay) : String(new Date().getDay());
+        startInput.value = '17:00';
+        endInput.value = '18:30';
+        actInput.value = '';
+        catSelect.value = 'study';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeScheduleModal() {
+      const modal = document.getElementById('schedule-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('schedule-block-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-block-id').value;
+      const day = Number(document.getElementById('block-day').value);
+      const start = document.getElementById('block-start').value;
+      const end = document.getElementById('block-end').value;
+      const activity = document.getElementById('block-activity').value.trim();
+      const category = document.getElementById('block-category').value;
+
+      if (!activity) return;
+
+      if (id) {
+        const idx = appState.schedule.findIndex(b => b.id === id);
+        if (idx > -1) {
+          appState.schedule[idx] = { id, day, start, end, activity, category };
+        }
+        showToast('Bloque actualizado ✨');
+      } else {
+        appState.schedule.push({
+          id: 'b_' + Date.now(),
+          day,
+          start,
+          end,
+          activity,
+          category
+        });
+        showToast('Nuevo bloque añadido 🌸');
+      }
+
+      saveState();
+      renderSchedule();
+      renderCalendar();
+      closeScheduleModal();
+    });
+
+    function deleteScheduleBlock(blockId) {
+      appState.schedule = appState.schedule.filter(b => b.id !== blockId);
+      saveState();
+      renderSchedule();
+      renderCalendar();
+      showToast('Bloque eliminado');
+    }
+
+    function resetScheduleToBase() {
+      appState.schedule = getDefaultSchedule();
+      saveState();
+      renderSchedule();
+      renderCalendar();
+      showToast('Clases de 2º Bachillerato restauradas', 'lilac');
+    }
+
+    // ==================== EXÁMENES, ENTREGAS TR Y NOTAS ====================
+    function getDaysUntil(dateStr) {
+      const today = new Date(getTodayISO() + 'T00:00:00');
+      const target = new Date(dateStr + 'T00:00:00');
+      const diffMs = target - today;
+      return Math.round(diffMs / (1000 * 60 * 60 * 24));
+    }
+
+    function renderExams() {
+      const sorted = [...appState.exams].sort((a, b) => a.date.localeCompare(b.date));
+      const upcoming = sorted.filter(ex => getDaysUntil(ex.date) >= 0);
+      const listToShowDash = upcoming.length > 0 ? upcoming : sorted;
+
+      const dashList = document.getElementById('dashboard-exams-list');
+      if (dashList) {
+        if (listToShowDash.length === 0) {
+          dashList.innerHTML = `<p class="text-xs text-stone-400 py-3">Sin exámenes próximos registrados.</p>`;
+        } else {
+          dashList.innerHTML = listToShowDash.slice(0, 5).map(ex => {
+            const days = getDaysUntil(ex.date);
+            const badgeText = days < 0 ? 'Pasado' : days === 0 ? '¡HOY!' : days === 1 ? 'Mañana' : `En ${days} días`;
+            const badgeCls = days <= 3
+              ? 'bg-blush-100 text-blush-500 border-blush-300'
+              : days <= 7
+              ? 'bg-lilac-100 text-lilac-500 border-lilac-200'
+              : 'bg-turq-100 text-turq-600 border-turq-200';
+
+            const formattedDate = new Date(ex.date + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+
+            return `
+              <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-cream-50/90 border border-blush-200/70">
+                <div class="min-w-0">
+                  <p class="text-xs sm:text-sm font-semibold text-rose-950 truncate">${ex.title}</p>
+                  <p class="text-[11px] text-stone-500">${ex.subject} • ${formattedDate}</p>
+                </div>
+                <span class="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-xl border shrink-0 ${badgeCls}">
+                  ${badgeText}
+                </span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      const fullList = document.getElementById('full-exams-list');
+      if (fullList) {
+        if (sorted.length === 0) {
+          fullList.innerHTML = `<p class="text-xs text-stone-400 text-center py-6">No hay exámenes o entregas guardados.</p>`;
+        } else {
+          fullList.innerHTML = sorted.map(ex => {
+            const days = getDaysUntil(ex.date);
+            const badgeText = days < 0 ? 'Finalizado' : days === 0 ? '¡ES HOY!' : days === 1 ? '¡Mañana!' : `Faltan ${days} días`;
+            const badgeCls = days < 0
+              ? 'bg-cream-200/70 text-stone-500 border-cream-300'
+              : days <= 3
+              ? 'bg-blush-100 text-blush-500 border-blush-300'
+              : 'bg-lilac-100 text-lilac-500 border-lilac-200';
+
+            const formattedDate = new Date(ex.date + 'T00:00:00').toLocaleDateString('es-ES', {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric'
+            });
+
+            return `
+              <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-cream-50 border border-blush-200/80">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white text-blush-500 border border-blush-200">${ex.type}</span>
+                    <span class="text-xs font-semibold text-lilac-500">${ex.subject}</span>
+                  </div>
+                  <p class="text-sm font-bold text-rose-950 mt-1">${ex.title}</p>
+                  <p class="text-xs text-stone-500 capitalize mt-0.5">${formattedDate}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs font-mono font-semibold px-2.5 py-1 rounded-xl border ${badgeCls}">${badgeText}</span>
+                  <button type="button" onclick="deleteExam('${ex.id}')" class="p-1.5 rounded-xl text-stone-400 hover:text-blush-500 hover:bg-blush-50 transition" title="Eliminar">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      lucide.createIcons();
+    }
+
+    document.getElementById('add-exam-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('exam-title').value.trim();
+      const subject = document.getElementById('exam-subject').value;
+      const date = document.getElementById('exam-date').value;
+      const type = document.getElementById('exam-type').value;
+      if (!title || !date) return;
+
+      appState.exams.push({
+        id: 'ex_' + Date.now(),
+        title,
+        subject,
+        date,
+        type
+      });
+
+      document.getElementById('exam-title').value = '';
+      saveState();
+      renderExams();
+      renderCalendar();
+      showToast('Fecha de examen guardada 🌸');
+    });
+
+    function deleteExam(id) {
+      appState.exams = appState.exams.filter(e => e.id !== id);
+      saveState();
+      renderExams();
+      renderCalendar();
+      showToast('Examen eliminado');
+    }
+
+    function renderNotes() {
+      const grid = document.getElementById('notes-grid');
+      if (!grid) return;
+
+      if (appState.notes.length === 0) {
+        grid.innerHTML = `<p class="text-xs text-stone-400 text-center py-6">No tienes notas fijadas aún.</p>`;
+        return;
+      }
+
+      grid.innerHTML = appState.notes.map(note => `
+        <div class="p-3.5 rounded-2xl bg-cream-50 border border-blush-200/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-lg border ${getTagBadgeStyle(note.tag)}">${note.tag}</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] text-stone-400">${note.date || ''}</span>
+              <button type="button" onclick="deleteNote('${note.id}')" class="text-stone-400 hover:text-blush-500 transition" title="Borrar nota">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-rose-950 whitespace-pre-line leading-relaxed">${note.text}</p>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    document.getElementById('add-note-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const contentEl = document.getElementById('note-content');
+      const tagEl = document.getElementById('note-tag');
+      const text = contentEl.value.trim();
+      if (!text) return;
+
+      const todayLabel = new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+      appState.notes.unshift({
+        id: 'n_' + Date.now(),
+        text,
+        tag: tagEl.value,
+        date: todayLabel
+      });
+
+      contentEl.value = '';
+      saveState();
+      renderNotes();
+      showToast('Recordatorio fijado 💜', 'lilac');
+    });
+
+    function deleteNote(id) {
+      appState.notes = appState.notes.filter(n => n.id !== id);
+      saveState();
+      renderNotes();
+      showToast('Nota eliminada');
+    }
+
+    // ==================== CALENDARIO MENSUAL, ANUAL Y DETALLE DE DÍA ====================
+    let calCurrentYear = new Date().getFullYear();
+    let calCurrentMonth = new Date().getMonth();
+    let selectedCalendarDateISO = null;
+
+    function initCalendarControls() {
+      const yearSelect = document.getElementById('calendar-year-select');
+      if (!yearSelect) return;
+
+      const baseYear = new Date().getFullYear();
+      yearSelect.innerHTML = '';
+      for (let y = baseYear - 1; y <= baseYear + 3; y++) {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = String(y);
+        yearSelect.appendChild(opt);
+      }
+
+      document.getElementById('calendar-month-select').value = String(calCurrentMonth);
+      yearSelect.value = String(calCurrentYear);
+    }
+
+    function changeCalendarMonth(delta) {
+      calCurrentMonth += delta;
+      if (calCurrentMonth < 0) {
+        calCurrentMonth = 11;
+        calCurrentYear -= 1;
+      } else if (calCurrentMonth > 11) {
+        calCurrentMonth = 0;
+        calCurrentYear += 1;
+      }
+      document.getElementById('calendar-month-select').value = String(calCurrentMonth);
+      document.getElementById('calendar-year-select').value = String(calCurrentYear);
+      renderCalendar();
+    }
+
+    function onCalendarSelectChange() {
+      calCurrentMonth = Number(document.getElementById('calendar-month-select').value);
+      calCurrentYear = Number(document.getElementById('calendar-year-select').value);
+      renderCalendar();
+    }
+
+    function goToTodayCalendar() {
+      const now = new Date();
+      calCurrentYear = now.getFullYear();
+      calCurrentMonth = now.getMonth();
+      document.getElementById('calendar-month-select').value = String(calCurrentMonth);
+      document.getElementById('calendar-year-select').value = String(calCurrentYear);
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-days-grid');
+      if (!grid) return;
+
+      const firstDayOfMonth = new Date(calCurrentYear, calCurrentMonth, 1);
+      const daysInMonth = new Date(calCurrentYear, calCurrentMonth + 1, 0).getDate();
+      const startWeekday = (firstDayOfMonth.getDay() + 6) % 7;
+      const todayISO = getTodayISO();
+
+      grid.innerHTML = '';
+
+      for (let i = 0; i < startWeekday; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'min-h-[76px] sm:min-h-[98px] rounded-2xl bg-cream-100/50 border border-blush-100/60';
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateObj = new Date(calCurrentYear, calCurrentMonth, day);
+        const dayOfWeek = dateObj.getDay();
+        const iso = `${calCurrentYear}-${String(calCurrentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const isToday = iso === todayISO;
+        const isHoliday = iso === '2026-12-07' || iso === '2026-12-08';
+
+        const dayExams = appState.exams.filter(e => e.date === iso);
+        const dayBlocks = appState.schedule.filter(b => Number(b.day) === dayOfWeek);
+        const hasClass = dayBlocks.some(b => b.category === 'class') && !isHoliday;
+        const dayTasks = appState.tasksByDate[iso] || [];
+        const habitsDoneCount = (appState.completedByDate[iso] || []).length;
+
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.onclick = () => openDayDetailModal(iso);
+
+        let borderCls = 'bg-cream-50/90 border-blush-200/75 hover:border-blush-400 hover:bg-white';
+        if (dayExams.length > 0) {
+          borderCls = 'bg-blush-50/90 border-blush-300 hover:border-blush-400';
+        } else if (isHoliday) {
+          borderCls = 'bg-lilac-100/60 border-lilac-200 hover:border-lilac-300';
+        } else if (isToday) {
+          borderCls = 'bg-white border-blush-500 ring-2 ring-blush-200';
+        }
+
+        let pillsHTML = '';
+        if (dayExams.length > 0) {
+          const extra = dayExams.length > 1 ? ` (+${dayExams.length - 1})` : '';
+          pillsHTML += `<div class="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-lg bg-blush-200/75 text-rose-950 truncate w-full text-left">🌸 ${dayExams[0].subject}${extra}</div>`;
+        }
+        if (dayTasks.length > 0) {
+          pillsHTML += `<div class="text-[9px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded-lg bg-mint-100 text-mint-600 truncate w-full text-left">${dayTasks[0].text}</div>`;
+        }
+
+        cell.className = `min-h-[78px] sm:min-h-[102px] p-1.5 sm:p-2 rounded-2xl border transition flex flex-col justify-between text-left ${borderCls}`;
+        cell.innerHTML = `
+          <div class="w-full flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-mono font-bold ${isToday ? 'text-blush-500' : 'text-rose-950'}">${day}</span>
+            <div class="flex items-center gap-1">
+              ${isHoliday ? '<span class="w-1.5 h-1.5 rounded-full bg-lilac-500" title="Fiesta"></span>' : ''}
+              ${hasClass ? '<span class="w-1.5 h-1.5 rounded-full bg-turq-400" title="Clases"></span>' : ''}
+              ${habitsDoneCount > 0 ? '<span class="w-1.5 h-1.5 rounded-full bg-mint-400" title="Hábitos registrados"></span>' : ''}
+            </div>
+          </div>
+          <div class="w-full space-y-1 mt-1 overflow-hidden">
+            ${pillsHTML}
+          </div>
+        `;
+
+        grid.appendChild(cell);
+      }
+    }
+
+    function openDayDetailModal(iso) {
+      selectedCalendarDateISO = iso;
+      const modal = document.getElementById('day-detail-modal');
+      const titleEl = document.getElementById('day-modal-title');
+      const badgeEl = document.getElementById('day-modal-badge');
+
+      const dateObj = new Date(iso + 'T00:00:00');
+      const dayOfWeek = dateObj.getDay();
+      const isToday = iso === getTodayISO();
+      const isHoliday = iso === '2026-12-07' || iso === '2026-12-08';
+
+      titleEl.textContent = dateObj.toLocaleDateString('es-ES', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+      badgeEl.textContent = isToday ? 'Hoy • Agenda del día' : isHoliday ? 'Día Festivo' : 'Agenda del día';
+
+      // 1. Exámenes en esa fecha
+      const examsSection = document.getElementById('day-modal-exams-section');
+      const examsList = document.getElementById('day-modal-exams-list');
+      const dayExams = appState.exams.filter(e => e.date === iso);
+
+      if (dayExams.length > 0) {
+        examsSection.classList.remove('hidden');
+        examsList.innerHTML = dayExams.map(ex => `
+          <div class="p-3 rounded-2xl bg-blush-50 border border-blush-300 flex items-center justify-between">
+            <div>
+              <p class="text-xs sm:text-sm font-bold text-rose-950">${ex.title}</p>
+              <p class="text-[11px] text-blush-500 font-medium">${ex.subject} • ${ex.type}</p>
+            </div>
+            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white text-blush-500 border border-blush-200">¡Ánimo! 💖</span>
+          </div>
+        `).join('');
+      } else {
+        examsSection.classList.add('hidden');
+      }
+
+      // 2. Estado de hábitos y tareas específicas del día
+      const habitsStatus = document.getElementById('day-modal-habits-status');
+      const doneHabits = (appState.completedByDate[iso] || []).length;
+      habitsStatus.textContent = doneHabits > 0 ? `${doneHabits} hábitos cumplidos` : '';
+
+      renderDayModalTasks();
+
+      // 3. Bloques horarios habituales
+      const schedList = document.getElementById('day-modal-schedule-list');
+      if (isHoliday) {
+        schedList.innerHTML = `<p class="text-xs text-lilac-500 font-medium py-2">🎉 Hoy es festivo en el instituto. ¡Sin clases!</p>`;
+      } else {
+        const blocks = appState.schedule
+          .filter(b => Number(b.day) === dayOfWeek)
+          .sort((a, b) => a.start.localeCompare(b.start));
+
+        if (blocks.length === 0) {
+          schedList.innerHTML = `<p class="text-xs text-stone-400 py-2">Sin clases fijas para este día.</p>`;
+        } else {
+          schedList.innerHTML = blocks.map(b => {
+            const st = getCategoryBadge(b.category);
+            return `
+              <div class="flex items-center justify-between p-2.5 rounded-xl border ${st.box}">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2 h-2 rounded-full ${st.dot} shrink-0"></span>
+                  <span class="text-xs font-mono font-semibold shrink-0">${b.start} - ${b.end}</span>
+                  <span class="text-xs font-medium truncate">${b.activity}</span>
+                </div>
+                <span class="text-[10px] font-semibold opacity-80 shrink-0">${st.label}</span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeDayDetailModal() {
+      const modal = document.getElementById('day-detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      selectedCalendarDateISO = null;
+    }
+
+    function renderDayModalTasks() {
+      if (!selectedCalendarDateISO) return;
+      const container = document.getElementById('day-modal-tasks-list');
+      const tasks = appState.tasksByDate[selectedCalendarDateISO] || [];
+
+      if (tasks.length === 0) {
+        container.innerHTML = `<p class="text-xs text-stone-400 py-2">No tienes tareas extra apuntadas este día. Añade una abajo.</p>`;
+        return;
+      }
+
+      container.innerHTML = tasks.map(task => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cream-50 border border-blush-200/80">
+          <button type="button" onclick="toggleDayTask('${task.id}')" class="flex items-center gap-2.5 text-left flex-1 min-w-0">
+            <div class="w-5 h-5 rounded-lg flex items-center justify-center border shrink-0 ${
+              task.done
+                ? 'bg-mint-400 border-mint-600/30 text-white'
+                : 'bg-white border-blush-300 text-transparent'
+            }">
+              <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </div>
+            <span class="text-xs sm:text-sm truncate ${task.done ? 'line-through text-stone-400' : 'text-rose-950 font-medium'}">${task.text}</span>
+          </button>
+          <button type="button" onclick="deleteDayTask('${task.id}')" class="p-1 text-stone-400 hover:text-blush-500 transition" title="Eliminar tarea">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    document.getElementById('day-modal-add-task-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!selectedCalendarDateISO) return;
+      const input = document.getElementById('day-modal-new-task');
+      const text = input.value.trim();
+      if (!text) return;
+
+      if (!appState.tasksByDate[selectedCalendarDateISO]) {
+        appState.tasksByDate[selectedCalendarDateISO] = [];
+      }
+
+      appState.tasksByDate[selectedCalendarDateISO].push({
+        id: 'dt_' + Date.now(),
+        text,
+        done: false
+      });
+
+      input.value = '';
+      saveState();
+      renderDayModalTasks();
+      renderCalendar();
+      showToast('Tarea añadida al día 🌸', 'mint');
+    });
+
+    function toggleDayTask(taskId) {
+      if (!selectedCalendarDateISO) return;
+      const tasks = appState.tasksByDate[selectedCalendarDateISO] || [];
+      const task = tasks.find(t => t.id === taskId);
+      if (task) {
+        task.done = !task.done;
+        saveState();
+        renderDayModalTasks();
+        renderCalendar();
+      }
+    }
+
+    function deleteDayTask(taskId) {
+      if (!selectedCalendarDateISO) return;
+      appState.tasksByDate[selectedCalendarDateISO] = (appState.tasksByDate[selectedCalendarDateISO] || []).filter(t => t.id !== taskId);
+      saveState();
+      renderDayModalTasks();
+      renderCalendar();
+    }
+
+    // ==================== CALCULADORA DE MEDIAS BACHILLERATO Y PAU ====================
+    function renderGradesTable() {
+      const tbody = document.getElementById('grades-table-body');
+      if (!tbody) return;
+
+      tbody.innerHTML = BACH_SUBJECTS.map(subj => {
+        const sGrades = appState.grades.subjects[subj.id] || { ev1: '', ev2: '', ev3: '' };
+        return `
+          <tr class="hover:bg-blush-50/40 transition">
+            <td class="py-2.5 pr-2 font-semibold text-rose-950 text-xs sm:text-sm">${subj.name}</td>
+            <td class="py-2 px-1.5">
+              <input type="number" step="0.01" min="0" max="10" placeholder="—"
+                value="${sGrades.ev1}"
+                oninput="updateSubjectGrade('${subj.id}', 'ev1', this.value)"
+                class="w-full text-center bg-cream-50 border border-blush-200 rounded-xl py-1.5 text-xs sm:text-sm font-mono text-rose-950 focus:outline-none focus:border-blush-400">
+            </td>
+            <td class="py-2 px-1.5">
+              <input type="number" step="0.01" min="0" max="10" placeholder="—"
+                value="${sGrades.ev2}"
+                oninput="updateSubjectGrade('${subj.id}', 'ev2', this.value)"
+                class="w-full text-center bg-cream-50 border border-blush-200 rounded-xl py-1.5 text-xs sm:text-sm font-mono text-rose-950 focus:outline-none focus:border-blush-400">
+            </td>
+            <td class="py-2 px-1.5">
+              <input type="number" step="0.01" min="0" max="10" placeholder="—"
+                value="${sGrades.ev3}"
+                oninput="updateSubjectGrade('${subj.id}', 'ev3', this.value)"
+                class="w-full text-center bg-cream-50 border border-blush-200 rounded-xl py-1.5 text-xs sm:text-sm font-mono text-rose-950 focus:outline-none focus:border-blush-400">
+            </td>
+            <td class="py-2.5 pl-2 text-right">
+              <span id="subj-avg-${subj.id}" class="inline-block min-w-[3.2rem] text-center font-mono font-bold text-xs sm:text-sm px-2 py-1 rounded-xl bg-cream-100 text-stone-500">
+                —
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Cargar valores guardados de 1º Bachillerato y PAU
+      document.getElementById('grade-bach1').value = appState.grades.bach1 || '';
+      document.getElementById('grade-pau-general').value = appState.grades.pauGeneral || '';
+      document.getElementById('grade-pau-esp1').value = appState.grades.pauEsp1 || '';
+      document.getElementById('weight-pau-esp1').value = appState.grades.pauWeight1 || '0.2';
+      document.getElementById('grade-pau-esp2').value = appState.grades.pauEsp2 || '';
+      document.getElementById('weight-pau-esp2').value = appState.grades.pauWeight2 || '0.2';
+
+      recalculateAllGrades();
+    }
+
+    function updateSubjectGrade(subjId, term, rawVal) {
+      if (!appState.grades.subjects[subjId]) {
+        appState.grades.subjects[subjId] = { ev1: '', ev2: '', ev3: '' };
+      }
+      appState.grades.subjects[subjId][term] = rawVal;
+      saveState();
+      recalculateAllGrades();
+    }
+
+    function onPauInputChange() {
+      appState.grades.bach1 = document.getElementById('grade-bach1').value;
+      appState.grades.pauGeneral = document.getElementById('grade-pau-general').value;
+      appState.grades.pauEsp1 = document.getElementById('grade-pau-esp1').value;
+      appState.grades.pauWeight1 = document.getElementById('weight-pau-esp1').value;
+      appState.grades.pauEsp2 = document.getElementById('grade-pau-esp2').value;
+      appState.grades.pauWeight2 = document.getElementById('weight-pau-esp2').value;
+      saveState();
+      recalculateAllGrades();
+    }
+
+    function parseValidGrade(val) {
+      if (val === '' || val === null || val === undefined) return null;
+      const num = parseFloat(val);
+      if (isNaN(num) || num < 0 || num > 10) return null;
+      return num;
+    }
+
+    function recalculateAllGrades() {
+      const subjectAverages = [];
+
+      BACH_SUBJECTS.forEach(subj => {
+        const sGrades = appState.grades.subjects[subj.id] || {};
+        const vals = [
+          parseValidGrade(sGrades.ev1),
+          parseValidGrade(sGrades.ev2),
+          parseValidGrade(sGrades.ev3)
+        ].filter(v => v !== null);
+
+        const badge = document.getElementById(`subj-avg-${subj.id}`);
+        if (vals.length > 0) {
+          const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+          subjectAverages.push(avg);
+          if (badge) {
+            badge.textContent = avg.toFixed(2);
+            badge.className = avg >= 5
+              ? 'inline-block min-w-[3.2rem] text-center font-mono font-bold text-xs sm:text-sm px-2 py-1 rounded-xl bg-mint-100 text-mint-600'
+              : 'inline-block min-w-[3.2rem] text-center font-mono font-bold text-xs sm:text-sm px-2 py-1 rounded-xl bg-blush-100 text-blush-500';
+          }
+        } else if (badge) {
+          badge.textContent = '—';
+          badge.className = 'inline-block min-w-[3.2rem] text-center font-mono font-bold text-xs sm:text-sm px-2 py-1 rounded-xl bg-cream-100 text-stone-400';
+        }
+      });
+
+      // Media 2º Bachillerato
+      const bach2Display = document.getElementById('avg-bach2-display');
+      const bach2Avg = subjectAverages.length > 0
+        ? subjectAverages.reduce((a, b) => a + b, 0) / subjectAverages.length
+        : null;
+
+      if (bach2Display) {
+        bach2Display.textContent = bach2Avg !== null ? bach2Avg.toFixed(2) : '—';
+      }
+
+      // Media Global Bachillerato (1º + 2º)
+      const bach1Val = parseValidGrade(appState.grades.bach1);
+      let bachTotalAvg = null;
+      if (bach1Val !== null && bach2Avg !== null) {
+        bachTotalAvg = (bach1Val + bach2Avg) / 2;
+      } else if (bach2Avg !== null) {
+        bachTotalAvg = bach2Avg;
+      } else if (bach1Val !== null) {
+        bachTotalAvg = bach1Val;
+      }
+
+      const bachTotalDisplay = document.getElementById('avg-bach-total-display');
+      if (bachTotalDisplay) {
+        bachTotalDisplay.textContent = bachTotalAvg !== null ? bachTotalAvg.toFixed(2) : '—';
+      }
+
+      // Nota PAU (/10 y /14)
+      const pauGen = parseValidGrade(appState.grades.pauGeneral);
+      const esp1 = parseValidGrade(appState.grades.pauEsp1) || 0;
+      const w1 = parseFloat(appState.grades.pauWeight1) || 0.2;
+      const esp2 = parseValidGrade(appState.grades.pauEsp2) || 0;
+      const w2 = parseFloat(appState.grades.pauWeight2) || 0.2;
+
+      const access10Display = document.getElementById('avg-access-10-display');
+      const pau14Display = document.getElementById('avg-pau-display');
+
+      if (bachTotalAvg !== null && pauGen !== null) {
+        const access10 = (bachTotalAvg * 0.6) + (pauGen * 0.4);
+        const admission14 = access10 + (esp1 * w1) + (esp2 * w2);
+        if (access10Display) access10Display.textContent = `${access10.toFixed(3)} / 10`;
+        if (pau14Display) pau14Display.textContent = admission14.toFixed(3);
+      } else {
+        if (access10Display) access10Display.textContent = '—';
+        if (pau14Display) pau14Display.textContent = '—';
+      }
+    }
+
+    function resetAllGrades() {
+      appState.grades = {
+        bach1: '',
+        subjects: {},
+        pauGeneral: '',
+        pauEsp1: '',
+        pauWeight1: '0.2',
+        pauEsp2: '',
+        pauWeight2: '0.2'
+      };
+      saveState();
+      renderGradesTable();
+      showToast('Notas de la calculadora reiniciadas');
+    }
+
+    // ==================== NOTA RÁPIDA (SCRATCHPAD) ====================
+    function initScratchpad() {
+      const pad = document.getElementById('quick-scratchpad');
+      const status = document.getElementById('quick-note-status');
+      if (!pad) return;
+
+      pad.value = appState.scratchpad || '';
+      let saveTimeout = null;
+
+      pad.addEventListener('input', () => {
+        if (status) status.textContent = 'Guardando...';
+        clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(() => {
+          appState.scratchpad = pad.value;
+          saveState();
+          if (status) status.textContent = 'Guardado automático ✨';
+        }, 400);
+      });
+    }
+
+    // ==================== INICIALIZACIÓN GENERAL ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderHeaderAndContext();
+      renderHabits();
+      renderTiktokRegulator();
+      renderSchedule();
+      renderExams();
+      renderNotes();
+      initCalendarControls();
+      renderCalendar();
+      renderGradesTable();
+      initScratchpad();
+      updateWeeklyChart();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
